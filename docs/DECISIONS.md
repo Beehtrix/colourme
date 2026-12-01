@@ -31,13 +31,13 @@ portable case is served by relative paths (templates relative to the
 config file; destinations relative to `--dest-root`). Documented in the
 README. Easy to revisit if a concrete need appears.
 
-## D4 — `list` is a reserved positional keyword, not a subcommand
+## D4 — Listing is `--list`, not a positional keyword
 
-The spec's target CLI is `colourme [OPTIONS] <scheme>` and
-`colourme [OPTIONS] list`. Treating `list` as a positional keyword keeps a
-single parser shape and keeps all options available in both forms. The
-trade-off is that a scheme literally named `list` cannot be rendered;
-`list` is documented as reserved.
+Listing is an explicit flag: `colourme [OPTIONS] --list`. The scheme
+positional is optional only when `--list` is present, and `--list` conflicts
+with a scheme. This keeps a single parser shape, lets listing compose with the
+other flags, and frees `list` as a valid scheme name. It replaces the earlier
+positional `list` keyword.
 
 ## D5 — O1: aggregate hook failures, keep going, exit 1
 
