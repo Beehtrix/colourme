@@ -31,6 +31,10 @@ impl<'a> Parser<'a> {
     }
 
     pub fn parse_template_expr(&mut self) -> Result<TemplateExpr<'a>, String> {
+        if self.is_at_end() {
+            return Err("Template expression is empty".to_string());
+        }
+
         // Consume the format
         let format = match self.advance() {
             Some(&Token::Word(w)) => w,
@@ -113,10 +117,13 @@ impl<'a> Parser<'a> {
         self.tokens.get(self.current)
     }
     fn advance(&mut self) -> Option<&Token<'a>> {
-        if !self.is_at_end() {
-            self.current += 1;
+        if self.is_at_end() {
+            return None;
         }
-        self.tokens.get(self.current - 1)
+
+        let index = self.current;
+        self.current += 1;
+        self.tokens.get(index)
     }
     fn match_token(&mut self, expected: &Token) -> bool {
         if self.check(expected) {
@@ -147,6 +154,13 @@ mod tests {
         let tokens = lexer.tokenize().unwrap();
         let mut parser = Parser::new(tokens);
         parser.parse().unwrap()
+    }
+
+    fn parse_err(input: &str) -> String {
+        let mut lexer = Lexer::new(input);
+        let tokens = lexer.tokenize().unwrap();
+        let mut parser = Parser::new(tokens);
+        parser.parse().unwrap_err()
     }
 
     #[test]
@@ -238,5 +252,27 @@ mod tests {
                 ]
             }
         );
+    }
+
+    #[test]
+    fn test_empty_template_expression_returns_error() {
+        for input in ["", "   "] {
+            let error = parse_err(input);
+            assert!(
+                error.contains("empty"),
+                "expected an empty-expression error for {input:?}, got: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_truncated_expression_returns_error() {
+        for input in ["hex:", "hex: ", "hex:colors.primary ||"] {
+            let error = parse_err(input);
+            assert!(
+                error.contains("Unexpected end of input") || error.contains("empty"),
+                "expected an end-of-input error for {input:?}, got: {error}"
+            );
+        }
     }
 }
