@@ -1,0 +1,100 @@
+# Configuration
+
+A config is a TOML file whose top-level keys are entry names. Each entry
+describes one template and destination.
+
+```toml
+[hypr]
+template = "templates/hypr.lua"
+destination = "~/.config/hypr/theme/colourme.lua"
+post_hook = "hyprctl reload"
+
+[ghostty]
+template = "templates/ghostty"
+destination = "~/.config/ghostty/themes/Luka"
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `template` | yes | Template file to render |
+| `destination` | yes | File to write |
+| `post_hook` | no | Shell command to run after the file is written |
+
+A malformed config names the offending entry and exits `1`.
+
+## Path resolution
+
+### Config path
+
+`--config`, `COLOURME_CONFIG`, or the XDG default:
+
+```text
+$XDG_CONFIG_HOME/colourme/config.toml
+```
+
+### Template path
+
+- A leading `~` expands to `$HOME`.
+- An absolute path is used as-is.
+- A relative path resolves against the directory containing the config file.
+
+This means a config plus its `templates/` directory is portable between
+`~/.config/colourme` and a Nix store path.
+
+### Destination path
+
+- A leading `~` expands to `$HOME`.
+- An absolute path is used as-is.
+- A relative path resolves against `--dest-root` when set, otherwise the
+  current working directory.
+
+A destination under `$HOME` is re-rooted under `--dest-root` when one is set.
+A relative destination is resolved once against the dest root and is not
+re-rooted a second time, even if the root is itself under `$HOME`.
+
+Shell-style `$VAR` expansion is intentionally not performed. See
+[docs/DECISIONS.md](DECISIONS.md) for the rationale.
+
+## `--dest-root`
+
+`--dest-root` is intended for hermetic renders, previews, and build systems:
+
+```bash
+colourme \
+  --config ./config.toml \
+  --schemes-dir ./schemes \
+  --dest-root /tmp/theme-tree \
+  Gruvbox
+```
+
+Destinations outside `$HOME` are left unchanged. A config that targets such an
+absolute path will fail at write time when rendered into a sandbox that does
+not contain it.
+
+## Post-hooks
+
+`post_hook` runs after its entry has been written. It is executed with:
+
+```sh
+sh -c '<resolved command>'
+```
+
+Hooks run per entry. A failed hook does not stop later entries from being
+written; failures are collected and the process exits `1` with a summary.
+
+No hooks run under `--dry-run` or `--no-hooks`.
+
+Hook stdout is hidden unless `--verbose` is passed. Hook stderr remains
+visible.
+
+## Writes
+
+Output is written atomically:
+
+- the target's symlink chain is followed, so symlinks are written through;
+- missing parent directories are created;
+- content is written to a temporary file in the target directory;
+- the temporary file is fsynced;
+- the temporary file is renamed over the destination.
+
+A crash or full disk therefore never leaves a partially written destination.
