@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows a pre-1.0 versioning policy: minor releases may include
+breaking changes, and patch releases are for fixes.
+
+## [Unreleased]
+
+### Added
+
+- `--list` for listing schemes; `list` is now a normal scheme name.
+- Close-match suggestions when a scheme is not found.
+- `--verbose` to show post-hook stdout.
+- A runnable `examples/basic/` project and README quickstart.
+- GitHub Actions CI for formatting, clippy, tests, packaging, install smoke
+  tests, MSRV, and Nix checks.
+- Public documentation for configuration, the template language, the CLI,
+  security, and architecture.
+- MIT OR Apache-2.0 licensing and crates.io metadata.
+
+### Changed
+
+- `colourme` now depends on the published `colour_utils` crate instead of a
+  sibling path checkout.
+- Post-hook stdout is hidden by default.
+- `--dest-root` no longer double-roots relative destinations when the root is
+  under `$HOME`.
+- Documentation is split into focused pages; the README is now a landing page.
+
+### Fixed
+
+- Empty template blocks such as `{{}}` return an error instead of panicking.
+- Missing schemes report the requested path, schemes directory, and a
+  `--list` hint.
+- `Hex` display and parsing are consistent with the published `colour_utils`
+  API.
+
+## [0.1.0] - 2026-11-30
+
+Initial development release: TOML schemes, `{{ ... }}` templates, colour
+formats and operations, atomic writes, post-hooks, `--dry-run`, `--no-hooks`,
+and `--dest-root`.
