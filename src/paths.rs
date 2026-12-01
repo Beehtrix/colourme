@@ -88,8 +88,9 @@ fn apply_dest_root(destination: &Path, home: &Path, root: &Path) -> PathBuf {
 }
 
 /// Resolve a destination: `~` against `home`, absolute as-is, otherwise
-/// relative to `dest_root` (if set) or `cwd`. Any resulting path under `home`
-/// is re-rooted to `dest_root` when one is set.
+/// relative to `dest_root` (if set) or `cwd`. A `$HOME`-based destination is
+/// re-rooted to `dest_root` when one is set; a relative destination is resolved
+/// once against the root and is not re-rooted again.
 pub fn resolve_destination(
     destination: &str,
     dest_root: Option<&Path>,
@@ -97,17 +98,17 @@ pub fn resolve_destination(
     cwd: &Path,
 ) -> PathBuf {
     let expanded = expand_tilde(destination, home);
-    let resolved = if expanded.is_absolute() {
-        expanded
-    } else if let Some(root) = dest_root {
-        root.join(&expanded)
-    } else {
-        cwd.join(&expanded)
-    };
 
-    match dest_root {
-        Some(root) => apply_dest_root(&resolved, home, root),
-        None => resolved,
+    if expanded.is_absolute() {
+        match dest_root {
+            Some(root) => apply_dest_root(&expanded, home, root),
+            None => expanded,
+        }
+    } else {
+        match dest_root {
+            Some(root) => root.join(expanded),
+            None => cwd.join(expanded),
+        }
     }
 }
 
@@ -239,6 +240,26 @@ mod tests {
         assert_eq!(
             resolve_destination("rel/x", Some(root), &home(), &cwd),
             PathBuf::from("/out/rel/x")
+        );
+    }
+
+    #[test]
+    fn relative_destinations_do_not_double_re_root_under_home() {
+        let cwd = PathBuf::from("/tmp/work");
+        let root = Path::new("/home/user/tmp/out");
+        assert_eq!(
+            resolve_destination("rel/x", Some(root), &home(), &cwd),
+            PathBuf::from("/home/user/tmp/out/rel/x")
+        );
+    }
+
+    #[test]
+    fn absolute_home_destinations_still_re_root() {
+        let cwd = PathBuf::from("/tmp/work");
+        let root = Path::new("/home/user/tmp/out");
+        assert_eq!(
+            resolve_destination("/home/user/.config/x", Some(root), &home(), &cwd),
+            PathBuf::from("/home/user/tmp/out/.config/x")
         );
     }
 

@@ -91,7 +91,8 @@ the portable-config behaviour testable without touching the environment.
 Per §4, destinations outside `$HOME` are left untouched (rather than
 erroring). Re-rooting uses `Path::strip_prefix`, so `~` alone maps to the
 root and `~/x` maps to `root/x`. Relative roots resolve against the CWD at
-CLI-parse time.
+CLI-parse time. Relative destinations resolve once against `--dest-root` and
+are not re-rooted a second time, even when the root itself is under `$HOME`.
 
 ## D12 — `colour_utils` is consumed from crates.io
 
