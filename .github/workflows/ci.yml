@@ -35,13 +35,14 @@ jobs:
       - name: Run the bundled example
         if: matrix.os == 'ubuntu-latest'
         run: |
-          rm -rf "$RUNNER_TEMP/colourme-example"
+          example_dir="$(mktemp -d)"
+          trap 'rm -rf "$example_dir"' EXIT
           cargo run --quiet -- \
             --config examples/basic/config.toml \
             --schemes-dir examples/basic/schemes \
-            --dest-root "$RUNNER_TEMP/colourme-example" \
+            --dest-root "$example_dir" \
             Example
-          diff -u examples/basic/expected.conf "$RUNNER_TEMP/colourme-example/example.conf"
+          diff -u examples/basic/expected.conf "$example_dir/example.conf"
 
       - name: Check the package
         if: matrix.os == 'ubuntu-latest'
