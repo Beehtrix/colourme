@@ -127,10 +127,7 @@ impl<'a> Evaluator<'a> {
                     .parse::<f32>()
                     .map_err(|_| format!("Failed to parse '{}' as a number", s))
                     .map(|n| n.to_string()),
-                Value::Colour(c) => Err(format!(
-                    "Cannot convert colour '{}' to a number",
-                    c.hex().to_string()
-                )),
+                Value::Colour(c) => Err(format!("Cannot convert colour '{}' to a number", c.hex())),
             },
             _ => Err(format!("Unsupported format: {}", template.format)),
         }
