@@ -32,6 +32,17 @@ jobs:
       - name: Run tests
         run: cargo test
 
+      - name: Run the bundled example
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          rm -rf "$RUNNER_TEMP/colourme-example"
+          cargo run --quiet -- \
+            --config examples/basic/config.toml \
+            --schemes-dir examples/basic/schemes \
+            --dest-root "$RUNNER_TEMP/colourme-example" \
+            Example
+          diff -u examples/basic/expected.conf "$RUNNER_TEMP/colourme-example/example.conf"
+
       - name: Check the package
         if: matrix.os == 'ubuntu-latest'
         run: cargo package
