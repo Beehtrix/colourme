@@ -3,10 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    colour-utils = {
-      url = "github:lukamanitta/colour_utils";
-      flake = false;
-    };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -17,7 +13,6 @@
     {
       self,
       nixpkgs,
-      colour-utils,
       rust-overlay,
       ...
     }:
@@ -64,22 +59,12 @@
             rustc = rustToolchain;
           };
 
-          # Option A: colour_utils stays a sibling path dependency. Assemble a
-          # tree where `../colour_utils` resolves, then vendored deps come from
-          # cargoHash over the whole tree.
-          src = pkgs.runCommand "colourme-src" { } ''
-            mkdir -p $out
-            cp -r ${colourmeSrc} $out/colourme
-            cp -r ${colour-utils} $out/colour_utils
-          '';
-
           colourme = rustPlatform.buildRustPackage {
             pname = "colourme";
-            inherit version src;
+            inherit version;
+            src = colourmeSrc;
 
-            cargoRoot = "colourme";
-            buildAndTestSubdir = "colourme";
-            cargoHash = "sha256-YJUJocLaqHebjb3vOcLxaZ7Dh966m48LGnCoTcjId/M=";
+            cargoHash = "sha256-kaj/ZQNdPsxltmUSxK9SNN2jHKLxYN3VckJLzkhjAwo=";
 
             nativeBuildInputs = [ rustToolchain ];
 
@@ -126,9 +111,7 @@
               doCheck = true;
               checkPhase = ''
                 runHook preCheck
-                pushd colourme
                 ${command}
-                popd
                 runHook postCheck
               '';
               installPhase = "mkdir -p $out";

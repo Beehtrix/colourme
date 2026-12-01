@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "colour-utils": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791471386,
-        "narHash": "sha256-M0iBapNtMD0TUaaBQwLBVEVQ868ncfY5ihK9pWWSWyI=",
-        "owner": "lukamanitta",
-        "repo": "colour_utils",
-        "rev": "af14cbd6cd0f6a2b760a600543effcef729ece0f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "lukamanitta",
-        "repo": "colour_utils",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1791456040,
@@ -34,7 +18,6 @@
     },
     "root": {
       "inputs": {
-        "colour-utils": "colour-utils",
         "nixpkgs": "nixpkgs",
         "rust-overlay": "rust-overlay"
       }
