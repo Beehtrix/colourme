@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/lukamanitta/colourme/tree/main/docs
+    about: Read the getting-started, configuration, template, and CLI guides.
+  - name: Security policy
+    url: https://github.com/lukamanitta/colourme/blob/main/docs/security.md
+    about: Read the trust model before reporting a security-sensitive issue.

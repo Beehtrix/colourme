@@ -1,0 +1,82 @@
+name: Bug report
+description: Report a crash, incorrect render, or other unexpected behaviour
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please remove any private paths or secrets
+        from logs and config snippets before submitting.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A short description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the command, config, scheme, and template needed to reproduce it.
+      placeholder: |
+        1. Run `colourme ...`
+        2. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the full error or panic output.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: colourme version
+      description: Output of `colourme --version`.
+      placeholder: "colourme 0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - cargo install
+        - Nix
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS and architecture.
+      placeholder: "NixOS 26.05 x86_64, macOS 15 arm64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Anything else that might help.
+    validations:
+      required: false
