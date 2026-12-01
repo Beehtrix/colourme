@@ -465,10 +465,90 @@ fn list_schemes(schemes_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn levenshtein(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut previous: Vec<usize> = (0..=b.len()).collect();
+
+    for (i, a_char) in a.iter().enumerate() {
+        let mut current = vec![i + 1; b.len() + 1];
+        for (j, b_char) in b.iter().enumerate() {
+            let substitution_cost = usize::from(a_char != b_char);
+            current[j + 1] = (previous[j + 1] + 1)
+                .min(current[j] + 1)
+                .min(previous[j] + substitution_cost);
+        }
+        previous = current;
+    }
+
+    previous[b.len()]
+}
+
+fn suggest_scheme_names(name: &str, available: &[String]) -> Vec<String> {
+    let needle = name.to_lowercase();
+    let max_distance = (needle.chars().count() / 3).max(2);
+    let mut scored: Vec<(usize, &String)> = available
+        .iter()
+        .map(|candidate| (levenshtein(&needle, &candidate.to_lowercase()), candidate))
+        .filter(|(distance, _)| *distance <= max_distance)
+        .collect();
+
+    scored.sort_by(|(a_distance, a_name), (b_distance, b_name)| {
+        a_distance
+            .cmp(b_distance)
+            .then_with(|| a_name.to_lowercase().cmp(&b_name.to_lowercase()))
+    });
+
+    scored
+        .into_iter()
+        .take(3)
+        .map(|(_, candidate)| candidate.clone())
+        .collect()
+}
+
+fn scheme_not_found_message(name: &str, schemes_dir: &Path, scheme_path: &Path) -> String {
+    let available = available_schemes(schemes_dir).unwrap_or_default();
+    let suggestions = suggest_scheme_names(name, &available);
+
+    let mut message = format!(
+        "Scheme '{}' not found (looked for {} in {}).",
+        name,
+        scheme_path.display(),
+        schemes_dir.display()
+    );
+
+    if !suggestions.is_empty() {
+        message.push_str(&format!("\nDid you mean: {}?", suggestions.join(", ")));
+    } else if !available.is_empty() && available.len() <= 10 {
+        message.push_str(&format!("\nAvailable schemes: {}", available.join(", ")));
+    }
+
+    message.push_str("\nRun `colourme --list` to see available schemes.");
+    message
+}
+
 fn run_with_options(options: &RunOptions, colourscheme_name: &str) -> Result<(), String> {
+    if !options.schemes_dir.is_dir() {
+        return Err(format!(
+            "Schemes directory '{}' does not exist or is not a directory.\n\
+             Pass --schemes-dir or create it before rendering '{}'.",
+            options.schemes_dir.display(),
+            colourscheme_name
+        ));
+    }
+
     let colourscheme_path = options
         .schemes_dir
         .join(format!("{}.toml", colourscheme_name));
+
+    if !colourscheme_path.exists() {
+        return Err(scheme_not_found_message(
+            colourscheme_name,
+            &options.schemes_dir,
+            &colourscheme_path,
+        ));
+    }
+
     run_scheme_file(options, &colourscheme_path)
 }
 
@@ -1054,6 +1134,78 @@ mod tests {
             warnings[0]
         );
         assert!(warnings[0].contains("[single]"), "got: {}", warnings[0]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn test_levenshtein_distance() {
+        assert_eq!(levenshtein("", ""), 0);
+        assert_eq!(levenshtein("gruvbox", "gruvbox"), 0);
+        assert_eq!(levenshtein("kitten", "sitting"), 3);
+        assert_eq!(levenshtein("gruvbo", "gruvbox"), 1);
+    }
+
+    #[test]
+    fn test_suggest_scheme_names_prefers_close_matches() {
+        let available = vec![
+            "Catppuccin".to_string(),
+            "Gruvbox".to_string(),
+            "Tokyo Night".to_string(),
+        ];
+
+        assert_eq!(
+            suggest_scheme_names("gruvbo", &available),
+            vec!["Gruvbox".to_string()]
+        );
+        assert_eq!(
+            suggest_scheme_names("catppucin", &available),
+            vec!["Catppuccin".to_string()]
+        );
+        assert!(suggest_scheme_names("completely-different", &available).is_empty());
+    }
+
+    #[test]
+    fn test_scheme_not_found_message_includes_suggestion_and_list_hint() {
+        let dir = unique_temp_dir("schemesuggest");
+        fs::write(dir.join("Gruvbox.toml"), "").unwrap();
+        fs::write(dir.join("Catppuccin.toml"), "").unwrap();
+
+        let message = scheme_not_found_message("Gruvbo", &dir, &dir.join("Gruvbo.toml"));
+
+        assert!(
+            message.contains("Scheme 'Gruvbo' not found"),
+            "got: {message}"
+        );
+        assert!(message.contains("Did you mean: Gruvbox?"), "got: {message}");
+        assert!(message.contains("colourme --list"), "got: {message}");
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn test_run_with_options_reports_missing_schemes_dir() {
+        let dir = unique_temp_dir("noschemesdir");
+        let mut options = test_options(&dir.join("config.toml"));
+        options.schemes_dir = dir.join("missing");
+
+        let error = run_with_options(&options, "Gruvbox").unwrap_err();
+        assert!(error.contains("Schemes directory"), "got: {error}");
+        assert!(error.contains("--schemes-dir"), "got: {error}");
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn test_run_with_options_reports_missing_scheme_with_suggestion() {
+        let dir = unique_temp_dir("missingscheme");
+        fs::write(dir.join("Gruvbox.toml"), "").unwrap();
+
+        let mut options = test_options(&dir.join("config.toml"));
+        options.schemes_dir = dir.clone();
+
+        let error = run_with_options(&options, "Gruvbo").unwrap_err();
+        assert!(error.contains("Did you mean: Gruvbox?"), "got: {error}");
 
         fs::remove_dir_all(&dir).ok();
     }
