@@ -32,6 +32,18 @@ jobs:
       - name: Run tests
         run: cargo test
 
+      - name: Run the bundled example
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          example_dir="$(mktemp -d)"
+          trap 'rm -rf "$example_dir"' EXIT
+          cargo run --quiet -- \
+            --config examples/basic/config.toml \
+            --schemes-dir examples/basic/schemes \
+            --dest-root "$example_dir" \
+            Example
+          diff -u examples/basic/expected.conf "$example_dir/example.conf"
+
       - name: Check the package
         if: matrix.os == 'ubuntu-latest'
         run: cargo package

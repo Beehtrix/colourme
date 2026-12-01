@@ -6,6 +6,43 @@ Render a colour scheme into the config files declared in a `config.toml`.
 Useful for keeping a themed desktop (hyprland, ghostty, etc.) in sync when
 switching between schemes.
 
+## Installation
+
+From Git:
+
+```bash
+cargo install --git https://github.com/lukamanitta/colourme
+```
+
+With Nix:
+
+```bash
+nix profile install github:lukamanitta/colourme
+```
+
+## Quickstart
+
+The repository includes a runnable example. From a clone:
+
+```bash
+cargo run -- \
+  --config examples/basic/config.toml \
+  --schemes-dir examples/basic/schemes \
+  --dest-root /tmp/colourme-example \
+  Example
+```
+
+That writes `/tmp/colourme-example/example.conf`:
+
+```text
+primary = #ff7a45
+secondary = #36cfc9
+background = #1f1f1f
+```
+
+The template uses `#{{hex:...}}` because `hex` output does not include the
+leading `#`.
+
 ## Usage
 
 ```
