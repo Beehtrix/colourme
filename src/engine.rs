@@ -178,4 +178,21 @@ mod tests {
 
         assert!(result.is_err());
     }
+
+    #[test]
+    fn test_empty_block_returns_error_without_panicking() {
+        let toml_str = r#"
+            [colors]
+            primary = '#FF0000'
+        "#;
+
+        let toml_data = toml_str.parse::<Table>().expect("Failed to parse TOML");
+        let engine = TemplateEngine::new(&toml_data);
+
+        for input in ["", "   "] {
+            let result = engine.resolve_block(input);
+            assert!(result.is_err(), "expected {input:?} to fail");
+            assert!(engine.references(input).is_none());
+        }
+    }
 }
