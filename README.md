@@ -1,5 +1,7 @@
 # colourme
 
+[![CI](https://github.com/lukamanitta/colourme/actions/workflows/ci.yml/badge.svg)](https://github.com/lukamanitta/colourme/actions/workflows/ci.yml)
+
 Render a colour scheme into the config files declared in a `config.toml`.
 Useful for keeping a themed desktop (hyprland, ghostty, etc.) in sync when
 switching between schemes.
