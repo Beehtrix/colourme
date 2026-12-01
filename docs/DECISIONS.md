@@ -66,11 +66,11 @@ kept this rule and documented it in `main.rs` rather than re-keying on the
 resolved expression, which would not change repeatability and would add
 complexity.
 
-## D8 — O10 (multiple templates per entry) left to `TODO.md`
+## D8 — Multiple templates per entry deferred to GitHub issue #31
 
-As the review notes, this is already tracked and is a config-schema
-change beyond the Nix seam. Not addressed here to keep the config schema
-backwards compatible.
+This is a config-schema change beyond the Nix seam. It is not addressed
+here, to keep the config schema backwards compatible; it is tracked in
+GitHub issue #31.
 
 ## D9 — `invert_brightness` fixed in `colour_utils`
 
