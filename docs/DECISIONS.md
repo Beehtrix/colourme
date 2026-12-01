@@ -92,3 +92,11 @@ Per §4, destinations outside `$HOME` are left untouched (rather than
 erroring). Re-rooting uses `Path::strip_prefix`, so `~` alone maps to the
 root and `~/x` maps to `root/x`. Relative roots resolve against the CWD at
 CLI-parse time.
+
+## D12 — `colour_utils` is consumed from crates.io
+
+`colour_utils` 0.1.0 is published on crates.io, so `colourme` depends on
+`colour_utils = "0.1"` instead of the sibling path. This makes a clean clone
+build and install without a second checkout, and removes the synthetic
+sibling-tree assembly from `flake.nix`. Local co-development uses a temporary
+`[patch.crates-io]` entry, documented in the README.

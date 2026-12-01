@@ -130,8 +130,21 @@ file into place keeps working.
 ## Development
 
 ```bash
+nix develop
+# or, with direnv installed:
+direnv allow
+
 cargo test
 cargo run -- --dry-run Gruvbox
+```
+
+`colourme` depends on the published `colour_utils` crate. To develop against a
+local checkout, temporarily add this to `Cargo.toml` and remove it before
+committing:
+
+```toml
+[patch.crates-io]
+colour_utils = { path = "../colour_utils" }
 ```
 
 See `docs/DECISIONS.md` for judgement calls made while implementing the

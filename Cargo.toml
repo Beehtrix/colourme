@@ -6,8 +6,7 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-# colour_utils = { git = "https://github.com/lukamanitta/colour_utils.git" }
-colour_utils = { path = "../colour_utils" }
+colour_utils = "0.1"
 toml = "0.8.8"
 regex = "1.10.4"
 rand = "0.10.1"
