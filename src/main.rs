@@ -51,6 +51,10 @@ struct Cli {
     /// Resolve and render everything, but run nothing and write nothing.
     #[arg(long = "dry-run")]
     dry_run: bool,
+
+    /// Print the output of post-hook commands.
+    #[arg(long)]
+    verbose: bool,
 }
 
 struct ColourDefinition {
@@ -67,6 +71,7 @@ struct RunOptions {
     cwd: PathBuf,
     no_hooks: bool,
     dry_run: bool,
+    verbose: bool,
 }
 
 impl RunOptions {
@@ -87,6 +92,7 @@ impl RunOptions {
             cwd,
             no_hooks: cli.no_hooks,
             dry_run: cli.dry_run,
+            verbose: cli.verbose,
         })
     }
 
@@ -233,6 +239,7 @@ fn run_post_hook(
     engine: &TemplateEngine,
     colour_definitions: &mut Vec<ColourDefinition>,
     regex: &Regex,
+    verbose: bool,
 ) -> Result<(), String> {
     let resolved_post_hook = resolve_post_hook(post_hook, engine, colour_definitions, regex)?;
 
@@ -241,16 +248,21 @@ fn run_post_hook(
         entry_name, resolved_post_hook
     );
 
-    let status = std::process::Command::new("sh")
-        .arg("-c")
-        .arg(&resolved_post_hook)
-        .status()
-        .map_err(|e| {
-            format!(
-                "[{}] Failed to execute post-hook command '{}': {}",
-                entry_name, resolved_post_hook, e
-            )
-        })?;
+    let mut command = std::process::Command::new("sh");
+    command.arg("-c").arg(&resolved_post_hook);
+
+    // Keep hook output out of the normal run unless explicitly requested; errors
+    // still go to stderr so failures are visible.
+    if !verbose {
+        command.stdout(std::process::Stdio::null());
+    }
+
+    let status = command.status().map_err(|e| {
+        format!(
+            "[{}] Failed to execute post-hook command '{}': {}",
+            entry_name, resolved_post_hook, e
+        )
+    })?;
 
     if !status.success() {
         return Err(format!(
@@ -392,9 +404,14 @@ fn render_entry(
     if let Some(post_hook) = &entry.post_hook {
         if options.no_hooks {
             println!("[{}] skipping post-hook (--no-hooks)", entry.name);
-        } else if let Err(e) =
-            run_post_hook(&entry.name, post_hook, engine, colour_definitions, regex)
-        {
+        } else if let Err(e) = run_post_hook(
+            &entry.name,
+            post_hook,
+            engine,
+            colour_definitions,
+            regex,
+            options.verbose,
+        ) {
             hook_failures.push(e);
         }
     }
@@ -502,6 +519,7 @@ mod tests {
             cwd: paths::current_dir().unwrap(),
             no_hooks: false,
             dry_run: false,
+            verbose: false,
         }
     }
 
@@ -716,6 +734,7 @@ mod tests {
             "--dest-root",
             "/out",
             "--dry-run",
+            "--verbose",
             "Gruvbox",
         ])
         .unwrap();
@@ -725,6 +744,7 @@ mod tests {
         assert_eq!(cli.schemes_dir.as_deref(), Some(Path::new("/tmp/s")));
         assert_eq!(cli.dest_root.as_deref(), Some(Path::new("/out")));
         assert!(cli.dry_run);
+        assert!(cli.verbose);
     }
 
     #[test]
@@ -809,6 +829,7 @@ mod tests {
             cwd: dir.clone(),
             no_hooks: false,
             dry_run: false,
+            verbose: false,
         };
         run_scheme_file(&options, &scheme_path).unwrap();
 
@@ -927,7 +948,15 @@ mod tests {
         let mut definitions = Vec::new();
         let regex = Regex::new(TEMPLATE_EXPR_REGEX_STR).unwrap();
 
-        let err = run_post_hook("entry", "exit 3", &engine, &mut definitions, &regex).unwrap_err();
+        let err = run_post_hook(
+            "entry",
+            "exit 3",
+            &engine,
+            &mut definitions,
+            &regex,
+            false,
+        )
+        .unwrap_err();
         assert!(err.contains("non-zero"), "got: {}", err);
     }
 

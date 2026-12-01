@@ -18,6 +18,7 @@ colourme [OPTIONS] list
 | `--dest-root` | `DIR` | Re-root `$HOME`-based destinations under `DIR` |
 | `--no-hooks` | — | Render + write, but run no `post_hook` commands |
 | `--dry-run` | — | Resolve everything, run nothing, write nothing; print the plan |
+| `--verbose` | — | Print the output of `post_hook` commands |
 | `-h`, `--help` | — | Usage, exit 0 |
 | `-V`, `--version` | — | Version, exit 0 |
 
