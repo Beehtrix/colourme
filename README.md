@@ -149,3 +149,16 @@ colour_utils = { path = "../colour_utils" }
 
 See `docs/DECISIONS.md` for judgement calls made while implementing the
 interface changes.
+
+## Licence
+
+Licensed under either of
+
+- MIT licence ([LICENSE-MIT](LICENSE-MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in this project by you, as defined in the Apache-2.0 licence,
+shall be dual licensed as above, without any additional terms or conditions.
