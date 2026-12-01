@@ -60,8 +60,6 @@ cargo install --path . --root /tmp/colourme-install
 
 ## Publish
 
-`colourme` is not on crates.io until issue #30 is complete. Once it is:
-
 ```bash
 cargo publish --dry-run
 cargo publish

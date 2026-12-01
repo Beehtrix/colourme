@@ -8,6 +8,8 @@ breaking changes, and patch releases are for fixes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Added
 
 - `--list` for listing schemes; `list` is now a normal scheme name.

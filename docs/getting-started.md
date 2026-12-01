@@ -9,6 +9,12 @@ things:
 
 ## Install
 
+From crates.io:
+
+```bash
+cargo install colourme
+```
+
 From Git:
 
 ```bash
