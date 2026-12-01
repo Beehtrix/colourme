@@ -8,11 +8,12 @@ switching between schemes.
 
 ```
 colourme [OPTIONS] <scheme>
-colourme [OPTIONS] list
+colourme [OPTIONS] --list
 ```
 
 | Flag | Argument | Meaning |
 |---|---|---|
+| `--list` | — | List available schemes instead of rendering one |
 | `--config` | `PATH` | Config TOML to use (default: `$XDG_CONFIG_HOME/colourme/config.toml`) |
 | `--schemes-dir` | `DIR` | Directory of `<scheme>.toml` files (default: `$XDG_CONFIG_HOME/colourme/schemes`) |
 | `--dest-root` | `DIR` | Re-root `$HOME`-based destinations under `DIR` |
@@ -42,6 +43,12 @@ Preview:
 
 ```bash
 colourme --dry-run Gruvbox
+```
+
+List available schemes:
+
+```bash
+colourme --list
 ```
 
 Hermetic build-time render (e.g. from a Nix derivation):

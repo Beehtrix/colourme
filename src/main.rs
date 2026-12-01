@@ -28,9 +28,13 @@ const TEMPLATE_EXPR_REGEX_STR: &str = r"\{\{(.*?)\}\}";
     disable_help_subcommand = true
 )]
 struct Cli {
-    /// Scheme name to render, or "list" to list available schemes.
-    #[arg(value_name = "SCHEME")]
-    scheme: String,
+    /// Scheme name to render.
+    #[arg(value_name = "SCHEME", required_unless_present = "list")]
+    scheme: Option<String>,
+
+    /// List available schemes instead of rendering one.
+    #[arg(long, conflicts_with = "scheme")]
+    list: bool,
 
     /// Config TOML to use.
     #[arg(long, value_name = "PATH", env = "COLOURME_CONFIG")]
@@ -471,10 +475,14 @@ fn run_with_options(options: &RunOptions, colourscheme_name: &str) -> Result<(),
 fn execute(cli: &Cli) -> Result<(), String> {
     let options = RunOptions::from_cli(cli)?;
 
-    if cli.scheme == "list" {
+    if cli.list {
         list_schemes(&options.schemes_dir)
     } else {
-        run_with_options(&options, &cli.scheme)
+        let scheme = cli
+            .scheme
+            .as_deref()
+            .expect("clap requires a scheme unless --list is set");
+        run_with_options(&options, scheme)
     }
 }
 
@@ -739,12 +747,31 @@ mod tests {
         ])
         .unwrap();
 
-        assert_eq!(cli.scheme, "Gruvbox");
+        assert_eq!(cli.scheme.as_deref(), Some("Gruvbox"));
         assert_eq!(cli.config.as_deref(), Some(Path::new("/tmp/c.toml")));
         assert_eq!(cli.schemes_dir.as_deref(), Some(Path::new("/tmp/s")));
         assert_eq!(cli.dest_root.as_deref(), Some(Path::new("/out")));
         assert!(cli.dry_run);
         assert!(cli.verbose);
+    }
+
+    #[test]
+    fn test_cli_parses_list_without_a_scheme() {
+        let cli = Cli::try_parse_from(["colourme", "--list"]).unwrap();
+        assert!(cli.list);
+        assert_eq!(cli.scheme, None);
+    }
+
+    #[test]
+    fn test_cli_rejects_list_with_a_scheme() {
+        assert!(Cli::try_parse_from(["colourme", "--list", "Gruvbox"]).is_err());
+    }
+
+    #[test]
+    fn test_list_is_a_valid_scheme_name() {
+        let cli = Cli::try_parse_from(["colourme", "list"]).unwrap();
+        assert_eq!(cli.scheme.as_deref(), Some("list"));
+        assert!(!cli.list);
     }
 
     #[test]
@@ -948,15 +975,8 @@ mod tests {
         let mut definitions = Vec::new();
         let regex = Regex::new(TEMPLATE_EXPR_REGEX_STR).unwrap();
 
-        let err = run_post_hook(
-            "entry",
-            "exit 3",
-            &engine,
-            &mut definitions,
-            &regex,
-            false,
-        )
-        .unwrap_err();
+        let err =
+            run_post_hook("entry", "exit 3", &engine, &mut definitions, &regex, false).unwrap_err();
         assert!(err.contains("non-zero"), "got: {}", err);
     }
 
